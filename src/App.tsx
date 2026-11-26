@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import {
   TrendingUp,
   MapPin,
@@ -24,6 +24,13 @@ import {
 import { BlocoContactoEIA } from './FalarConnosco';
 import logoAcc from './assets/logo-acc.png';
 
+interface Artigo {
+  id: string;
+  titulo: string;
+  data: string;
+  conteudo: string;
+}
+
 const firebaseConfig = {
   apiKey: 'AIzaSyDj9g45TrlKxpQMqYkcWX_SxaEl1k57TX4',
   authDomain: 'acc-contabilidade.firebaseapp.com',
@@ -44,23 +51,24 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [pin, setPin] = useState('');
-  const [articles, setArticles] = useState([]);
+  const [articles, setArticles] = useState<Artigo[]>([]);
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
 
   useEffect(() => {
     const q = query(collection(db, 'artigos'), orderBy('data', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const arts = [];
+      const arts: Artigo[] = [];
       snapshot.forEach((doc) => {
-        arts.push({ id: doc.id, ...doc.data() });
+        const data = doc.data() as Omit<Artigo, 'id'>;
+        arts.push({ id: doc.id, ...data });
       });
       setArticles(arts);
     });
     return () => unsubscribe();
   }, []);
 
-  const handleLogin = (e) => {
+  const handleLogin = (e: FormEvent) => {
     e.preventDefault();
     if (pin === '0000') {
       setIsAdmin(true);
@@ -71,7 +79,7 @@ export default function App() {
     }
   };
 
-  const publicarArtigo = async (e) => {
+  const publicarArtigo = async (e: FormEvent) => {
     e.preventDefault();
     if (!newTitle || !newContent) return;
     try {
@@ -88,7 +96,7 @@ export default function App() {
     }
   };
 
-  const apagarArtigo = async (id) => {
+  const apagarArtigo = async (id: string) => {
     if (window.confirm('Tem a certeza?')) {
       await deleteDoc(doc(db, 'artigos', id));
     }
